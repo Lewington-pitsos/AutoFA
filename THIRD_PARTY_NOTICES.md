@@ -45,8 +45,8 @@ Parsewave as part of the study
 **Contents:** Harbor-format rollout traces for two model configurations —
 `openai/gpt-6-astra` running in the Codex harness and `claude-fable-5.2` running in the
 claude-code harness — each at three reasoning-effort levels (low, medium, high), across
-the 20 publicly released ShellBench tasks (3 attempts per task per effort level, 180
-rollouts per archive). Each attempt includes `result.json`, `agent/trajectory.json`
+the 20 publicly released ShellBench tasks (3 rollouts per task per effort level, 180
+rollouts per archive). Each rollout includes `result.json`, `agent/trajectory.json`
 (ATIF-v1.7), and verifier outputs. Workspace artifacts and raw agent console logs are
 excluded.
 

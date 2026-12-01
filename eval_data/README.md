@@ -10,7 +10,7 @@ Two benchmark datasets are included:
   taxonomy passes, four workers.
 - **ShellBench** — two models (`GPT-6 Astra` via Codex, `Claude Fable 5.2` via claude-code)
   on 20 public everyday-task scenarios from [ShellBench](https://arxiv.org/abs/2611.32946),
-  Harbor format. 180 rollouts each (20 tasks × 3 effort levels × 3 attempts), two Codex
+  Harbor format. 180 rollouts each (20 tasks × 3 effort levels × 3 rollouts), two Codex
   agentic taxonomy passes, four workers.
 
 ## Example reports

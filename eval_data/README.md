@@ -10,8 +10,9 @@ Two benchmark datasets are included:
   taxonomy passes, four workers.
 - **ShellBench** — two models (`GPT-6 Astra` via Codex, `Claude Fable 5.2` via claude-code)
   on 20 public everyday-task scenarios from [ShellBench](https://arxiv.org/abs/2611.32946),
-  Harbor format. 180 rollouts each (20 tasks × 3 effort levels × 3 rollouts), two Codex
-  agentic taxonomy passes, four workers.
+  Harbor format. 180 rollouts each (20 tasks × 3 effort levels × 3 rollouts), imported as
+  three 60-rollout runs per model (one per effort level). The 68 failed rollouts in each
+  archive are classified, with two Codex agentic taxonomy passes and four workers.
 
 ## Example reports
 
@@ -87,7 +88,7 @@ uv run --no-sync autofa run --config eval_data/glm.yaml --once
 uv run --no-sync autofa run --config eval_data/super.yaml --once
 ```
 
-**ShellBench** (180 rollouts each):
+**ShellBench** (68 failed rollouts each, out of 180):
 
 ```sh
 export AUTOFA_HOME="$PWD/.tmp/autofa-eval-data"

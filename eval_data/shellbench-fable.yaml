@@ -5,7 +5,7 @@ source:
   local_folder: uncompressed/shellbench-fable
 
 selection:
-  per_run: 180
+  per_run: 60
   sample: first
   seed: 0
   cache: outputs/shellbench-fable/evidence

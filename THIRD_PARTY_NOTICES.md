@@ -50,9 +50,13 @@ rollouts per archive). Each rollout includes `result.json`, `agent/trajectory.js
 (ATIF-v1.7), and verifier outputs. Workspace artifacts and raw agent console logs are
 excluded.
 
-**Adaptation:** A synthetic `config.json` containing `"jobs_dir"` has been added at each
-Harbor job directory root. This satisfies the AutoFA Harbor reader's landmark requirement
-for standalone job discovery and is not present in the original trace storage.
+**Adaptation:** The rollouts are regrouped into one Harbor job per model and effort level
+(for example `claude-code-fable-5.2-high/`), with each rollout directory named
+`<task>__<n>`. Each job root has a synthetic `config.json` containing `"jobs_dir"`, which
+satisfies the AutoFA Harbor reader's landmark requirement for standalone job discovery,
+and an `eval_metadata.json` naming the model, benchmark, effort level and harness. Neither
+file is present in the original trace storage. Infrastructure details (hostnames, judge
+endpoints, provider routing and internal paths) have been redacted.
 
 ## Dependency notice snapshot
 

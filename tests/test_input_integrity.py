@@ -120,6 +120,24 @@ def test_invalid_jsonl_records_fail_with_file_and_line(tmp_path, monkeypatch, ba
     assert not list((tmp_path / "converted").glob("*/dataset.parquet"))
 
 
+@pytest.mark.parametrize("order", [(0, 1), (1, 0)])
+def test_mixed_record_shapes_keep_the_recorded_input(tmp_path, monkeypatch, order):
+    monkeypatch.setattr(gym_adapter, "converted_root", lambda: tmp_path / "converted")
+    records = [
+        {"task_id": "parsed", "reward": 1, "steps": [{"message": "ANSWER"}]},
+        {"task_id": "raw", "reward": 0, "response": {"output": []},
+         "responses_create_params": {"input": "THE_TASK", "tools": [{"name": "shell"}]}},
+    ]
+    path = tmp_path / "input.jsonl"
+    path.write_text("".join(json.dumps(records[i]) + "\n" for i in order))
+    rows = pq.read_table(gym_adapter.materialize_gym(path)).to_pylist()
+    by_id = {row["problem_id"]: row for row in rows}
+    assert by_id["parsed"]["input_json"] is None
+    recorded = json.loads(by_id["raw"]["input_json"])
+    assert recorded["messages"][0]["content"] == "THE_TASK"
+    assert recorded["tools"] == [{"name": "shell"}]
+
+
 def test_repeat_identity_round_trips_to_the_right_rollout(tmp_path):
     rows = [_row({"task_id": "same", "_ng_rollout_index": i,
                   "steps": [{"message": f"ANSWER_{i}"}]})

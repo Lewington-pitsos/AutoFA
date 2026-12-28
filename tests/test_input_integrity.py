@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -157,6 +158,25 @@ def test_repeat_identity_round_trips_to_the_right_rollout(tmp_path):
 def test_invalid_repeat_identity_rejected(identity):
     with pytest.raises(ValueError):
         _row({"steps": [], **identity})
+
+
+def test_interrupted_conversion_is_not_reused_as_the_dataset(tmp_path, monkeypatch):
+    converted = tmp_path / "converted"
+    monkeypatch.setattr(gym_adapter, "converted_root", lambda: converted)
+    path = tmp_path / "input.jsonl"
+    path.write_text('{"task_id": "t", "response": "ANSWER"}\n')
+
+    def interrupted(table, where, **kwargs):
+        Path(where).write_bytes(b"PAR1")
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr(gym_adapter.pq, "write_table", interrupted)
+        with pytest.raises(KeyboardInterrupt):
+            gym_adapter.materialize_gym(path)
+    assert not [p for p in converted.rglob("*") if p.is_file()]
+    rows = pq.read_table(gym_adapter.materialize_gym(path)).to_pylist()
+    assert [row["problem_id"] for row in rows] == ["t"]
 
 
 def test_jsonl_identity_is_unique_across_files(tmp_path):

@@ -591,7 +591,7 @@ def test_library_load_rejects_non_library_json_without_mutating_live_library(
     path = tmp_path / "not-a-library.json"
     path.write_text(json.dumps(payload))
 
-    with pytest.raises(ValueError, match="function library"):
+    with pytest.raises(ValueError, match="failure library"):
         tools_library.library_load(str(path))
 
     assert empty_rt.library is live and empty_rt.library == before

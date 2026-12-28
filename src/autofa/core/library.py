@@ -137,7 +137,7 @@ class FunctionLibrary:
             or any(not isinstance(fn, dict) for fn in data["functions"])
         ):
             raise ValueError(
-                "not a function library: expected a JSON object with a 'functions' "
+                "Not a failure library: expected a JSON object with a 'functions' "
                 "list of objects"
             )
         if data.get("version", 1) not in {1, 2}:

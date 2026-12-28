@@ -292,10 +292,9 @@ class Dataset:
         for path in self.parquet_paths:
             if max_items is not None and yielded >= max_items:
                 break
-            try:
-                pf = pq.ParquetFile(path)
-            except Exception:  # noqa: BLE001
-                continue
+            pf = pq.ParquetFile(path)
+            if pf.metadata is None:
+                raise ValueError(f"parquet file has no metadata: {path}")
             compact_export = has_compact_export_provenance(path)
             # Saved runs stay bound to their cache; one from an earlier adapter is refused.
             require_current_source_cache(path)

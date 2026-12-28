@@ -256,6 +256,33 @@ def test_identity_index_rejects_unreadable_shard(tmp_path: Path, monkeypatch):
     assert sum(row.is_correct is False for row in index.rows) == 2
 
 
+def test_iter_batches_rejects_unreadable_shard(tmp_path: Path, monkeypatch):
+    passes = tmp_path / "passes.parquet"
+    fails = tmp_path / "fails.parquet"
+    for path, correct in ((passes, True), (fails, False)):
+        pq.write_table(pa.Table.from_pylist([
+            {"model_id": "m", "benchmark": "b", "problem_id": f"{path.stem}{i}",
+             "run_idx": 0, "is_correct": correct, "response_text": "x" * 60}
+            for i in range(2)
+        ]), path)
+    original = pq.ParquetFile
+    opens = 0
+
+    def flaky(path, *args, **kwargs):
+        # Column resolution opens every shard first; fail only the streaming
+        # open, so the shard turns unreadable after resolution succeeds.
+        nonlocal opens
+        if str(path).endswith("fails.parquet"):
+            opens += 1
+            if opens > 1:
+                raise OSError("transient read failure")
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(store.pq, "ParquetFile", flaky)
+    with pytest.raises(OSError, match="transient read failure"):
+        list(Dataset(parquet_paths=[passes, fails]).iter_batches())
+
+
 def test_iter_batches_and_peek_chunk_apply_the_benchmark_filter(tmp_path: Path):
     path = tmp_path / "tiny.parquet"
     _write_tiny_parquet(path, n=25)

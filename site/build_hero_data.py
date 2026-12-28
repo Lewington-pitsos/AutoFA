@@ -49,7 +49,9 @@ def build(report: dict) -> dict:
     terms = {t["code"]: t["definition"] for t in report["taxonomy_terms"]}
     for code, mode in modes.items():
         mode["definition"] = terms.get(code, "")
-    assert len(failures) == cell["population_failures"]
+    expected = cell["population_failures"]
+    if len(failures) != expected:
+        raise SystemExit(f"{len(failures)} failures, but the report counts {expected}")
     return {
         "scored": cell["population_scored"],
         "failed": cell["population_failures"],

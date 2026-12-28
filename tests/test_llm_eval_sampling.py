@@ -264,6 +264,32 @@ def test_unresolved_bounds_preserve_unequal_weights_and_parent_subset():
     assert {row["bucket"] for row in overall.finalize()} == {"True", "False"}
 
 
+def test_within_lift_uses_weighted_parent_fail_rate():
+    within = StreamingBucketAccumulator()
+    # 10 sampled rows stand in for 1000 parent rows, half of them failures.
+    for _ in range(5):
+        within.update(True, is_correct=False, weight=100)
+    for _ in range(5):
+        within.update(False, is_correct=True, weight=100)
+    # Precision 0.8 against a 0.5 parent fail rate is lift 1.6, not 0.016.
+    assert tools_eval._within_parent_lift(0.8, within) == pytest.approx(1.6)
+
+    # Unequal stratum weights: raw rate would be 0.25, weighted rate is 0.5.
+    stratified = StreamingBucketAccumulator()
+    stratified.update(True, is_correct=False, weight=300)
+    for _ in range(3):
+        stratified.update(False, is_correct=True, weight=100)
+    assert tools_eval._within_parent_lift(0.8, stratified) == pytest.approx(1.6)
+
+    unweighted = StreamingBucketAccumulator()
+    for _ in range(5):
+        unweighted.update(True, is_correct=False)
+    for _ in range(5):
+        unweighted.update(False, is_correct=True)
+    assert tools_eval._within_parent_lift(0.8, unweighted) == pytest.approx(1.6)
+    assert tools_eval._within_parent_lift(0.8, StreamingBucketAccumulator()) == 0.0
+
+
 # Detector classification.
 
 

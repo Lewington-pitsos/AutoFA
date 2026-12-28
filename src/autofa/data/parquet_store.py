@@ -798,12 +798,7 @@ def _sample_via_index(  # noqa: C901
     """Uniform sample over the full corpus via identity index + row-group reads."""
     if not dataset.parquet_paths:
         return None
-    try:
-        index = dataset.identity_index()
-    except DuplicateItemIdError:
-        raise
-    except Exception:  # noqa: BLE001
-        return None
+    index = dataset.identity_index()
     if not index.rows:
         return None
 

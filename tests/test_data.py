@@ -283,6 +283,35 @@ def test_iter_batches_rejects_unreadable_shard(tmp_path: Path, monkeypatch):
         list(Dataset(parquet_paths=[passes, fails]).iter_batches())
 
 
+def test_sample_items_rejects_unreadable_shard(tmp_path: Path, monkeypatch):
+    passes = tmp_path / "passes.parquet"
+    fails = tmp_path / "fails.parquet"
+    pq.write_table(pa.Table.from_pylist([
+        {"model_id": "m", "benchmark": "b", "problem_id": f"p{i}",
+         "run_idx": 0, "is_correct": True, "response_text": "x" * 60}
+        for i in range(2001)
+    ]), passes)
+    pq.write_table(pa.Table.from_pylist([
+        {"model_id": "m", "benchmark": "b", "problem_id": f"f{i}",
+         "run_idx": 0, "is_correct": False, "response_text": "x" * 60}
+        for i in range(2)
+    ]), fails)
+    original = pq.ParquetFile
+    failed_once = False
+
+    def flaky(path, *args, **kwargs):
+        nonlocal failed_once
+        if str(path).endswith("fails.parquet") and not failed_once:
+            failed_once = True
+            raise OSError("transient read failure")
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(store.pq, "ParquetFile", flaky)
+    with pytest.raises(OSError, match="transient read failure"):
+        sample_items(Dataset(parquet_paths=[passes, fails]),
+                     n_fail=2, n_pass=2, max_total=4)
+
+
 def test_iter_batches_and_peek_chunk_apply_the_benchmark_filter(tmp_path: Path):
     path = tmp_path / "tiny.parquet"
     _write_tiny_parquet(path, n=25)

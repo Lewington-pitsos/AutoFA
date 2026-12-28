@@ -759,6 +759,26 @@ def evaluate_round_functions(
     return _evaluate_functions(names=names, _finalizing=True, _round_fraction=fraction)
 
 
+def _eval_mode(mode: str) -> str | None:
+    mode_l = (mode or "capped").strip().lower()
+    if mode_l == "stream":
+        mode_l = "full"
+    return mode_l if mode_l in {"capped", "full"} else None
+
+
+def _validate_eval_names(names: Any, functions: list[Any]) -> dict[str, Any] | None:
+    """Reject malformed or unknown detector names before any scoring runs."""
+    if names is None:
+        return None
+    if (not isinstance(names, list)
+            or any(not isinstance(name, str) or not name for name in names)):
+        return err("names must be a list of detector names")
+    unknown = set(names) - {fn.name for fn in functions}
+    if unknown:
+        return err(f"Unknown functions: {', '.join(sorted(unknown))}")
+    return None
+
+
 def _evaluate_functions(
     names: list[str] | None = None,
     limit: int | None = None,
@@ -772,15 +792,15 @@ def _evaluate_functions(
 ) -> dict[str, Any]:
     rt = get_runtime()
     cfg = rt.config
-    mode_l = (mode or "capped").strip().lower()
-    if mode_l not in {"capped", "full", "stream"}:
+    mode_l = _eval_mode(mode)
+    if mode_l is None:
         return err("mode must be 'capped' or 'full'")
-    if mode_l == "stream":
-        mode_l = "full"
 
     batch = int(chunk_size or setting_value(cfg, "eval_chunk_size") or 512)
     batch = max(1, min(batch, 4096))
 
+    if rejected := _validate_eval_names(names, rt.library.functions):
+        return rejected
     targets = rt.library.functions
     if names:
         name_set = set(names)

@@ -21,6 +21,7 @@ from autofa.session.llm_readiness import (
     llm_readiness_guidance,
     recheck_saved_routing,
 )
+from autofa.ui import errors
 from autofa.util.atomic import atomic_write_json
 
 from support.discovery import interactive as interactive
@@ -200,6 +201,16 @@ def test_required_readiness_error_classifies_the_probe_failure(startup, probe, f
     assert "failure_kind" not in readiness
 
 
+def test_required_readiness_error_without_recorded_error_is_unclassified(tmp_path, monkeypatch):
+    error = runner._readiness_error({"outcome": "unresolved"})
+    assert error.failure_kind == "unclassified"
+
+    monkeypatch.setenv("AUTOFA_HOME", str(tmp_path))
+    console = Console(file=StringIO(), width=400)
+    errors.show_action_error(error, console=console, wait=False)
+    assert "Check VPN/network access to the API" not in console.file.getvalue()
+
+
 @pytest.mark.parametrize("kind", ["auth", "timeout"])
 def test_raised_probe_error_is_humanized_without_disabling_client(startup, kind):
     rt, console = startup
@@ -214,6 +225,20 @@ def test_raised_probe_error_is_humanized_without_disabling_client(startup, kind)
     assert client.available is True
     if kind == "auth":
         assert readiness["error"] == "auth failed (HTTP 401) — check API key"
+
+
+def test_rate_limited_probe_leaves_the_endpoint_unverified(startup):
+    from autofa.llm.hub import HubLLM
+
+    def reject(**kwargs):
+        raise http_error(429, message="Rate limit reached for this model, try another one")
+
+    rt, console = startup
+    sdk = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=reject)))
+    rt.ensure_hub_llm = lambda: HubLLM(sdk, model="test", api="chat_completions")
+    readiness = check_llm_readiness(rt, console=console)
+    assert readiness["status"] == "unverified" and readiness["available"] is None
+    assert readiness["error"].startswith("rate limited (HTTP 429)")
 
 
 @pytest.mark.parametrize("raised", [False, True])

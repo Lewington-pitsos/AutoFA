@@ -290,6 +290,43 @@ def test_within_lift_uses_weighted_parent_fail_rate():
     assert tools_eval._within_parent_lift(0.8, StreamingBucketAccumulator()) == 0.0
 
 
+def test_streaming_within_lift_uses_weighted_parent_fail_rate(tmp_path, monkeypatch):
+    """The production caller must use the weighted parent totals too.
+
+    Each benchmark stratum is homogeneous, so the weighted estimates are
+    exact whichever rows the panel picks: the parent fires on all 200 rows
+    (100 failures, 100 passes) and the child fires on 80 failures and 20
+    passes. Precision 0.8 over a 0.5 parent fail rate is lift 1.6; dividing
+    the weighted failure total by the raw sampled row count would give 0.16.
+    """
+    monkeypatch.setenv("AUTOFA_HOME", str(tmp_path))
+    parent = _llm_flag()
+    child = FeatureFunction(
+        name="child", description="local child", explains=parent.name,
+        source="def child(item, llm_client=None):\n"
+               "    return 'CHILD' in (item.get('response_text') or '')\n",
+    )
+    rt = _runtime(tmp_path, monkeypatch, sample=20, workers=2,
+                  functions=[parent, child], n=200)
+    groups = [("child-fail", False, "BAD CHILD", 80),
+              ("parent-fail", False, "BAD", 20),
+              ("child-pass", True, "BAD CHILD", 20),
+              ("parent-pass", True, "BAD", 80)]
+    rt.dataset = _FakeEvalDataset([
+        {"model_id": "m", "benchmark": benchmark, "problem_id": f"{benchmark}-{i}",
+         "run_idx": 0, "is_correct": is_correct, "response_text": text,
+         "_item_id": f"{benchmark}-{i}"}
+        for benchmark, is_correct, text, count in groups
+        for i in range(count)
+    ])
+    result = tools_eval._evaluate_streaming(
+        [child], chunk_size=50, within=parent.name, llm_capped=True)
+    assert result["ok"], result
+    assert child.scores["within_parent_sampled"] is True
+    assert child.scores["within_precision"] == pytest.approx(0.8)
+    assert child.scores["within_lift"] == pytest.approx(1.6)
+
+
 # Detector classification.
 
 

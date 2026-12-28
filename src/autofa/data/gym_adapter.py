@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -147,7 +148,13 @@ def materialize_gym(path: Path | str, *, force: bool = False) -> Path:
     present = [c for c in CANONICAL_COLUMNS if c in table.column_names]
     extra = [c for c in table.column_names if c not in present]
     table = table.select(present + extra)
-    pq.write_table(table, out_parquet)
+    # The cache check above trusts any existing file, so publish only a complete one.
+    temporary = out_dir / f".{out_parquet.name}.{os.urandom(8).hex()}.partial"
+    try:
+        pq.write_table(table, temporary)
+        temporary.replace(out_parquet)
+    finally:
+        temporary.unlink(missing_ok=True)
     (out_dir / "source.json").write_text(
         json.dumps(
             {

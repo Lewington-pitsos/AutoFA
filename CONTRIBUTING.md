@@ -98,7 +98,11 @@ private membership either make it public or sign off their commits.
 Dependabot's version-update pull requests need no sign-off for the commits GitHub
 attributes to `dependabot[bot]`: its trailer names `support@github.com` rather than its
 commit author, and only Dependabot can open such a pull request from a branch in this
-repository. Any other commit added to one still needs its author's sign-off.
+repository. Other commits added to one need their authors' sign-offs, except for
+the clean base updates described below.
+Clean merges that update a PR from its base branch need no additional sign-off:
+the check reproduces the merge and verifies that its tree contains no new edits.
+Merges with conflict resolutions or other edits still need the author's sign-off.
 Maintainers also review contribution provenance, including third-party work submitted through an
 NVIDIA contributor's pull request. NVIDIA contributors follow the applicable
 internal IP review process.
@@ -164,20 +168,26 @@ Maintainers must complete the applicable IP/license review before accepting it.
 
 ## Maintainers and code ownership
 
-| Role | GitHub account | Responsibilities |
-| --- | --- | --- |
-| Default code owner | [@teelinsan](https://github.com/teelinsan) | Review changes across the repository and coordinate additional reviewers. |
-| Default code owner | [@ka00ri](https://github.com/ka00ri) | Review changes across the repository and coordinate additional reviewers. |
-| Maintainer | [@fgalko-oss](https://github.com/fgalko-oss) | Review changes across the repository and coordinate additional reviewers. |
-| Maintainer | [@martinagvilas](https://github.com/martinagvilas) | Review changes across the repository and coordinate additional reviewers. |
-| Maintainer | [@aligatti](https://github.com/aligatti) | Review changes across the repository and coordinate additional reviewers. |
+| GitHub account | Code owner of |
+| --- | --- |
+| [@teelinsan](https://github.com/teelinsan) | Autodiscovery; AutoFA data; governance, licensing, release, CI and compliance files |
+| [@ka00ri](https://github.com/ka00ri) | Taxonomy (top-down) workflow; rubric detectors (`autofa detect`); AutoFA data |
+| [@martinagvilas](https://github.com/martinagvilas) | Efficiency analysis; AutoFA data |
+| [@agronskiy](https://github.com/agronskiy) | EvalRDL data loading and the bundled EvalRDL libraries |
+| [@fgalko-oss](https://github.com/fgalko-oss) | Documentation, tutorials and examples; EvalRDL data loading |
+| [@aligatti](https://github.com/aligatti) | Cheating detectors |
+| [@kslowik](https://github.com/kslowik) | Cheating detectors |
+| [@lafrancef](https://github.com/lafrancef) | Rubric detectors (`autofa detect`), including premature termination |
 
-Repository-wide code ownership is defined in [`.github/CODEOWNERS`](.github/CODEOWNERS).
-GitHub automatically requests the listed owners on pull requests. Each pull request
-requires approval from at least one code owner with write access other than its
-author. Other maintainers can review changes but do not satisfy the code-owner
-requirement. Being listed as a code owner does not grant repository permissions or
-authorize a public release.
+All of them are maintainers and can review changes anywhere in the repository.
+[`.github/CODEOWNERS`](.github/CODEOWNERS) maps each area to its paths. GitHub
+automatically requests the owners of the paths a pull request changes, and such
+a pull request requires approval from at least one owner of each changed area
+other than its author. A pull request that changes only unowned paths (CLI,
+configuration, harness, LLM routing, UI, shared utilities) requires approval
+from at least one maintainer with write access other than its author; request a
+reviewer from the table above. Being listed as a code owner does not grant
+repository permissions or authorize a public release.
 
 Only NVIDIA employees whose GitHub accounts are linked to NVIDIA single sign-on
 (SSO) approve and merge pull requests, as NVIDIA's source code management

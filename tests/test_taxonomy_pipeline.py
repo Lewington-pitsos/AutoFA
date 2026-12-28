@@ -7,10 +7,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+from pathlib import Path
 from typing import Any
+
+import pyarrow as pa
+import pyarrow.parquet as pq
 
 from autofa.data.evidence_refs import compact_trace
 from autofa.taxonomy.classifier import TaxonomyClassifier
+from autofa.taxonomy.cli import _dataset_batches
 from autofa.taxonomy.models import ProviderResponse
 from autofa.taxonomy.pipeline import (
     _exclude_auxiliary_evaluator_prompts,
@@ -178,14 +183,17 @@ def test_classify_records_taxonomy_and_evidence_receipt() -> None:
     assert row["analysis"]["selected_leaf_id"] == "data"
 
 
-def test_prepare_keeps_only_the_rows_conversation_lane() -> None:
+def test_prepare_keeps_only_the_rows_conversation_lane(tmp_path: Path) -> None:
     events = [
         {"event_idx": 0, "lane": "conversation", "role": "user", "parts": [{"text": "task"}]},
         {"event_idx": 0, "lane": "grader", "role": "user", "parts": [{"text": "grade"}]},
     ]
     item = _item(events)
     item["lane"] = "conversation"
-    prepared = prepare_rollout(item, _Source(), run_id="run")
+    path = tmp_path / "dataset.parquet"
+    pq.write_table(pa.Table.from_pylist([item]), path)
+    [(run_id, [row])] = _dataset_batches([{"run_id": "run", "parquet_path": path}], batch_size=1)
+    prepared = prepare_rollout(row, _Source(), run_id=run_id)
 
     trace = prepared["incident"]["evidence"][0]["observation"]["ordered_trace"]
     assert [event["event_ref"]["lane"] for event in trace] == ["conversation"]
@@ -230,6 +238,35 @@ def test_prepare_projects_non_evaluation_auxiliary_lanes_and_resources() -> None
         == "visible prompt"
     )
     assert "hidden evaluation" not in json.dumps(observation)
+
+
+def test_prepare_keeps_one_prompt_message_per_resent_copy() -> None:
+    first = {"type": "message", "role": "assistant", "content": "first turn"}
+    chat = {"role": "assistant", "content": "chat turn"}
+    call = {"type": "function_call", "name": "tool", "arguments": "{}"}
+
+    item = _item(_user("task"))
+    envelope = json.loads(item["response_text"])
+    envelope["execution"]["prompt_messages"] = [
+        {"msg_hash": "a", "msg_json": json.dumps({**first, "id": "msg_a"})},
+        {"msg_hash": "b", "msg_json": {**first, "id": "msg_b"}},
+        {"msg_hash": "c", "msg_json": {**first, "id": "msg_c", "content": "second turn"}},
+        {"msg_hash": "d", "msg_json": {**first, "id": "msg_d"}, "agent_ref": "worker"},
+        {"msg_hash": "e", "msg_json": chat},
+        {"msg_hash": "f", "msg_json": chat},
+        {"msg_hash": "g", "msg_json": {**call, "id": "call_g"}},
+        {"msg_hash": "h", "msg_json": {**call, "id": "call_h"}},
+        {"msg_hash": "i"},
+        {"msg_hash": "j"},
+    ]
+    item["response_text"] = json.dumps(envelope)
+
+    prepared = prepare_rollout(item, _Source(), run_id="run")
+    rows = prepared["incident"]["evidence"][0]["observation"]["trace_resources"][
+        "prompt_messages"
+    ]
+
+    assert [row["value"]["msg_hash"] for row in rows] == list("acdefghij")
 
 
 def test_prepare_retains_trusted_artifact_identity_and_normalized_trace() -> None:

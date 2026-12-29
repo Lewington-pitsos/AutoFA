@@ -40,7 +40,9 @@ Parsewave as part of the study
 [ShellBench/public-tasks](https://github.com/ShellBench/public-tasks) and
 [OpenClaw/ShellBench](https://huggingface.co/datasets/OpenClaw/ShellBench).
 
-**License:** Apache-2.0. Contributed with the permission of the data owners.
+**License:** Apache-2.0, granted by the data owners in
+[`eval_data/LICENSE-shellbench-traces.txt`](eval_data/LICENSE-shellbench-traces.txt).
+Copyright 2026 Parsewave and OpenClaw Foundation.
 
 **Contents:** Harbor-format rollout traces for two model configurations —
 `openai/gpt-6-astra` running in the Codex harness and `claude-fable-5.2` running in the
@@ -57,6 +59,12 @@ satisfies the AutoFA Harbor reader's landmark requirement for standalone job dis
 and an `eval_metadata.json` naming the model, benchmark, effort level and harness. Neither
 file is present in the original trace storage. Infrastructure details (hostnames, judge
 endpoints, provider routing and internal paths) have been redacted.
+
+**Example report:** `eval_data/example_reports/shellbench.html` and
+`eval_data/example_reports/shellbench-classifications.jsonl.zst` hold AutoFA's
+analysis of the failed rollouts in these archives. The report is built from AutoFA's own
+template, which carries NVIDIA's notice; the ShellBench trace excerpts it quotes remain
+under the license above.
 
 ## Dependency notice snapshot
 
